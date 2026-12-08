@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { VerifyResult } from "../types.js";
 import { Workspace } from "../util/evidence.js";
-import { serve } from "./serve.js";
+import { serve, type ServeHandle } from "./serve.js";
 import { run } from "../util/exec.js";
 
 export interface VerifyOptions {
@@ -84,21 +84,23 @@ export async function verify(workspaceRoot: string, options: VerifyOptions = {})
   await mkdir(shotsDir, { recursive: true });
 
   const mode = options.mode ?? "canvas";
-  const pw = await loadPlaywright();
-  if (!pw) {
-    const result: VerifyResult = {
-      ok: false,
-      mode,
-      consoleErrors: [],
-      screenshots: [],
-      notes: ["Playwright is not installed. Run `npm i playwright` and `npx playwright install chromium` to enable verify."],
-    };
+  const unavailable = async (note: string): Promise<VerifyResult> => {
+    const result: VerifyResult = { ok: false, mode, consoleErrors: [], screenshots: [], notes: [note] };
     await ws.writeJson("verify.json", result);
     return result;
-  }
+  };
 
-  const server = await serve(ws.siteDir, { crossOriginIsolation: options.crossOriginIsolation });
-  const browser = await pw.chromium.launch({ headless: true });
+  const pw = await loadPlaywright();
+  if (!pw) return unavailable("Playwright is not installed. Run `npm i playwright` and `npx playwright install chromium` to enable verify.");
+
+  let browser;
+  try {
+    browser = await pw.chromium.launch({ headless: true });
+  } catch (error) {
+    const reason = (error instanceof Error ? error.message : String(error)).split("\n")[0];
+    return unavailable(`Could not start Chromium. ${reason}\nCheck that Chromium can run on this host. Install it with \`npx playwright install chromium\`.`);
+  }
+  let server: ServeHandle | undefined;
   const consoleErrors: string[] = [];
   const notes: string[] = [];
 
@@ -108,6 +110,7 @@ export async function verify(workspaceRoot: string, options: VerifyOptions = {})
   const overallMs = ((options.observeSeconds ?? 3) + 60) * 1000;
 
   try {
+    server = await serve(ws.siteDir, { crossOriginIsolation: options.crossOriginIsolation });
     const work = mode === "stdio"
       ? verifyStdio(pw, browser, server.url, shotsDir, options, consoleErrors, notes)
       : verifyCanvas(pw, browser, server.url, shotsDir, options, consoleErrors, notes);
@@ -127,7 +130,7 @@ export async function verify(workspaceRoot: string, options: VerifyOptions = {})
     return result;
   } finally {
     await withTimeout(browser.close().catch(() => undefined), 10000);
-    await server.close().catch(() => undefined);
+    await server?.close().catch(() => undefined);
   }
 }
 

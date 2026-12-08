@@ -182,7 +182,7 @@ export async function port(source: string, options: PortOptions = {}): Promise<P
     // start screen that busy-polls events). Link a build-time yield shim that
     // makes each present and each idle event poll return control to the browser
     // via ASYNCIFY, without touching the game's source.
-    const didNotRun = (v.frames ?? 0) === 0 && !v.canvasNonBlank;
+    const didNotRun = v.frames === 0 && !v.canvasNonBlank;
     if (mode === "canvas" && didNotRun && !applied.has("yield-shim")) {
       emit(`verify saw a non-yielding loop; retrying with a build-time yield shim (ASYNCIFY + --wrap)`);
       applied.add("yield-shim");
@@ -219,7 +219,7 @@ function lastFix(applied: Set<string>): string | null {
 
 function summarizeVerify(v: VerifyResult): string {
   const parts: string[] = [];
-  if (v.mode === "canvas") parts.push(`frames=${v.frames ?? 0}, fps=${v.fps ?? 0}, nonBlank=${v.canvasNonBlank ?? false}`);
+  if (v.mode === "canvas" && v.frames !== undefined) parts.push(`frames=${v.frames}, fps=${v.fps ?? 0}, nonBlank=${v.canvasNonBlank ?? false}`);
   if (v.consoleErrors.length) parts.push(`console: ${v.consoleErrors.slice(0, 3).join(" | ")}`);
   if (v.notes.length) parts.push(v.notes.slice(0, 3).join(" | "));
   return parts.join("; ");

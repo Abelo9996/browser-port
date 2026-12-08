@@ -215,7 +215,7 @@ program
     });
     out(opts.json, r, () => {
       console.log(`Verify ${r.ok ? "pass" : "fail"} (${r.mode})`);
-      if (r.mode === "canvas") console.log(`Frames: ${r.frames}, fps: ${r.fps}, non-blank: ${r.canvasNonBlank}`);
+      if (r.mode === "canvas" && r.frames !== undefined) console.log(`Frames: ${r.frames}, fps: ${r.fps}, non-blank: ${r.canvasNonBlank}`);
       if (r.stdioComparison) for (const c of r.stdioComparison) console.log(`  input ${JSON.stringify(c.input)}: ${c.match ? "match" : "differ"}`);
       for (const e of r.consoleErrors) console.log(`  console error: ${e}`);
       for (const n of r.notes) console.log(`  note: ${n}`);
