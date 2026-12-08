@@ -7,6 +7,8 @@ project uses semantic versioning.
 
 ### Fixed
 
+- Terminal pages now run the program with the input a visitor submits, including subsequent runs on the same page.
+
 - If Chromium cannot start, verification saves a failed result with installation guidance and leaves no preview server running.
 
 ## [0.2.0] - 2026-10-23

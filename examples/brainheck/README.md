@@ -44,4 +44,5 @@ browser-port serve examples/brainheck/site
 ```
 
 The page reads scripted input from a `?input=<base64>` query parameter, or you can type a Brainfuck
-program into the input box and press Enter.
+program into the input box and press Enter. Each press of Enter or click on Run starts a fresh run
+with the current input. Use Shift+Enter to add a line.

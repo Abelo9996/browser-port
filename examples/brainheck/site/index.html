@@ -33,7 +33,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
     }
     #bp-input { width: min(900px, 95vw); display: flex; gap: 8px; }
-    #bp-input input { flex: 1; background: #05070a; color: #e6e6e6; border: 1px solid #333a47; border-radius: 6px; padding: 8px; font-family: ui-monospace, monospace; }
+    #bp-input textarea { flex: 1; background: #05070a; color: #e6e6e6; border: 1px solid #333a47; border-radius: 6px; padding: 8px; font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body>
@@ -41,7 +41,11 @@
   <div id="bp-status">Loading…</div>
   <div id="bp-bar"><div></div></div>
   <div id="term"></div>
-  <div id="bp-input"><input id="stdin" placeholder="type input, press Enter" autocomplete="off" /></div>
+  <label for="stdin">Standard input (Enter to run, Shift+Enter for a new line)</label>
+  <form id="bp-input" data-program="index.js">
+    <textarea id="stdin" rows="2" spellcheck="false"></textarea>
+    <button class="bp-btn" type="submit">Run</button>
+  </form>
   <pre id="bp-error"></pre>
   <script>
     window.__bp = { started: false, frames: 0, errors: [], exitCode: null, stdout: "" };
@@ -57,6 +61,12 @@
       el.style.display = "block";
       el.textContent = (el.textContent ? el.textContent + "\n" : "") + msg;
     }
+    // A program's stderr carries INFO/DEBUG/WARNING logs as well as real
+    // errors. Only treat error-level lines as errors; the rest are just output.
+    function bpIsErrorLine(t) {
+      if (/^\s*(info|debug|note|notice|warning|warn|trace)\b|^\s*\[(info|debug|warn)/i.test(t)) return false;
+      return /\b(error|fatal|abort|assert|exception|unreachable|segmentation|panic|undefined symbol)\b/i.test(t);
+    }
     window.addEventListener("error", function (e) { bpError(e.message || "error"); });
     window.addEventListener("unhandledrejection", function (e) { bpError("promise: " + (e.reason && e.reason.message || e.reason)); });
     function bpStatus(text) {
@@ -69,39 +79,61 @@
     }
     var term = document.getElementById("term");
     function append(t) { term.textContent += t; term.scrollTop = term.scrollHeight; }
-    var inputQueue = [];
-    var inputPos = 0;
-    // Scripted input for verification: ?input=<base64>. Fed to stdin at start.
-    (function () {
-      var p = new URLSearchParams(location.search).get("input");
-      if (p) {
-        try {
-          var decoded = atob(p);
-          for (var i = 0; i < decoded.length; i++) inputQueue.push(decoded.charCodeAt(i));
-        } catch (e) { bpError("bad input param"); }
-      }
-    })();
-    document.getElementById("stdin").addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        var line = e.target.value + "\n";
-        for (var i = 0; i < line.length; i++) inputQueue.push(line.charCodeAt(i));
-        append("> " + e.target.value + "\n");
-        e.target.value = "";
+    var form = document.getElementById("bp-input");
+    var input = document.getElementById("stdin");
+    var frame;
+    function run(inputQueue) {
+      // A synchronous C program reads to EOF before the page can handle a key.
+      // Give each submission a fresh runtime with all its input ready.
+      if (frame) frame.remove();
+      frame = document.createElement("iframe");
+      frame.hidden = true;
+      document.body.appendChild(frame);
+      var runtime = frame.contentWindow;
+      var pos = 0;
+      term.textContent = "";
+      document.getElementById("bp-error").textContent = "";
+      document.getElementById("bp-error").style.display = "none";
+      Object.assign(window.__bp, { started: false, errors: [], exitCode: null, stdout: "" });
+      bpStatus("Loading…");
+      runtime.addEventListener("error", function (e) { bpError(e.message || "Program failed"); });
+      runtime.addEventListener("unhandledrejection", function (e) { bpError(String(e.reason)); });
+      runtime.Module = {
+        print: function (t) { window.__bp.stdout += t + "\n"; append(t + "\n"); },
+        printErr: function (t) { if (bpIsErrorLine(t)) bpError(t); append(t + "\n"); },
+        stdin: function () { return pos < inputQueue.length ? inputQueue[pos++] : null; },
+        preRun: [],
+        setStatus: function (t) {
+          bpStatus(t || "Running");
+          if (!t) window.__bp.started = true;
+        },
+        onRuntimeInitialized: function () { window.__bp.started = true; bpStatus("Running"); },
+        onExit: function (code) { window.__bp.exitCode = code; bpStatus("Exited (" + code + ")"); },
+      };
+      var script = runtime.document.createElement("script");
+      script.src = new URL(form.dataset.program, document.baseURI).href;
+      script.onerror = function () { bpError("Could not load " + form.dataset.program); };
+      runtime.document.head.appendChild(script);
+    }
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var text = input.value;
+      if (text && !text.endsWith("\n")) text += "\n";
+      run(new TextEncoder().encode(text));
+    });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        form.requestSubmit();
       }
     });
-    var Module = {
-      print: function (t) { window.__bp.stdout += t + "\n"; append(t + "\n"); },
-      printErr: function (t) { if (/error/i.test(t)) bpError(t); append(t + "\n"); },
-      stdin: function () { return inputPos < inputQueue.length ? inputQueue[inputPos++] : null; },
-      preRun: [],
-      setStatus: function (t) {
-        bpStatus(t || "Running");
-        if (!t) window.__bp.started = true;
-      },
-      onRuntimeInitialized: function () { window.__bp.started = true; bpStatus("Running"); },
-      onExit: function (code) { window.__bp.exitCode = code; bpStatus("Exited (" + code + ")"); },
-    };
+    // Verification supplies exact input bytes, including empty stdin.
+    var encoded = new URLSearchParams(location.search).get("input");
+    var initialInput;
+    try {
+      initialInput = Uint8Array.from(atob(encoded || ""), function (ch) { return ch.charCodeAt(0); });
+    } catch (e) { bpError("bad input param"); }
+    if (initialInput) run(initialInput);
   </script>
-  <script async src="index.js"></script>
 </body>
 </html>
