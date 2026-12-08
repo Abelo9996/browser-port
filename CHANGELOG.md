@@ -5,6 +5,8 @@ project uses semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.1]
+
 ### Fixed
 
 - If Chromium cannot start, verification saves a failed result with installation guidance and leaves no preview server running.
