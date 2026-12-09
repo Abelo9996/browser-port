@@ -1,0 +1,24 @@
+name: Public visitor verification
+on:
+  push:
+    branches: [verify/visitor-paths-20261209-0916]
+permissions:
+  contents: read
+jobs:
+  visit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: mkdir -p evidence && node qa-viewport.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visitor-check
+          path: evidence/
