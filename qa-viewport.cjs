@@ -1,44 +1,42 @@
-const {chromium}=require('playwright');
-const fs=require('node:fs');
-const crypto=require('node:crypto');
-const assert=require('node:assert/strict');
-const names=JSON.parse(fs.readFileSync('qa-roster.json'));
-const results={};
-async function keyTo(page,selector) {
-  for(let i=0;i<45;i++) {
-    if(await page.evaluate(s=>document.activeElement?.matches(s),selector))return;
-    await page.keyboard.press('Tab');
-  }
-  throw Error('No keyboard path to '+selector);
-}
+const {chromium} = require("playwright");
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const {quantum,nerf} = JSON.parse(fs.readFileSync("qa-roster.json"));
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true});
- for(const name of names){
-  const page=await browser.newPage({viewport:{width:320,height:760}});
-  const row=results[name]={};
-  try {
-   const response=await page.goto('https://github.com/Abelo9996/'+name+'#readme',{waitUntil:'domcontentloaded',timeout:20000});
-   const readme=page.locator('article.markdown-body').first();
-   await readme.waitFor({timeout:6000});
-   row.readme={code:response.status(),...await readme.evaluate(e=>({width:e.clientWidth,scrollWidth:e.scrollWidth,opening:e.innerText.trim().slice(0,420),images:[...e.querySelectorAll('img')].slice(0,6).map(i=>({alt:i.alt,width:i.clientWidth})),tables:[...e.querySelectorAll('table')].slice(0,4).map(t=>({width:t.clientWidth,scrollWidth:t.scrollWidth}))}))};
-   const first=readme.locator('a[href]').evaluateAll(links=>{const a=links.find(a=>a.innerText.trim()&&a.offsetWidth>0);if(!a)return null;a.focus();return {text:a.innerText.trim(),focused:document.activeElement===a}});row.firstLink=await first;
-   if(name==='LearnOS'){const link=readme.getByText('Download the bus-trip course',{exact:true});await link.scrollIntoViewIfNeeded();await link.focus();const [resp]=await Promise.all([page.waitForResponse(r=>r.url().includes('/typical-trip.learnos.json')),page.keyboard.press('Enter')]);row.download=JSON.parse(await resp.text()).course.title;}
-  } catch(e){row.readmeError=e.message;}
-  try {
-   if(['quantum-anything','cuda-anything','skill-trial','browser-port'].includes(name)){
-    const url='https://abelo9996.github.io/'+name+'/'+(name==='browser-port'?'sdl-tetris/':'');
-    await page.goto(url,{waitUntil:'load',timeout:25000});
-    if(name==='quantum-anything'){await keyTo(page,'#after-link');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#transcript').href.endsWith('demo-after.txt'));row.verdict=await page.locator('#verdict').innerText();row.source=await page.locator('#source').getAttribute('href');}
-    if(name==='cuda-anything'){await keyTo(page,'a[href="#rbf-m4"]');await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('#raw').href.includes('apple-m4')&&document.querySelector('#panels').innerText.includes('First port call'));row.panels=await page.locator('#panels').innerText();row.source=await page.locator('#raw').getAttribute('href');}
-    if(name==='skill-trial'){await keyTo(page,'[data-base="neutral"]');await page.keyboard.press('Enter');row.neutral=await page.locator('[data-base="neutral"]').getAttribute('aria-pressed');const b=await (await page.request.get(url+'studies/ffmpeg-metadata/trial.json')).body();await keyTo(page,'#open');const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.keyboard.press('Enter')]);await chooser.setFiles({name:'reader-trial.json',mimeType:'application/json',buffer:b});await page.waitForFunction(()=>document.querySelector('#title').textContent.includes('height'));row.imported=await page.locator('#title').innerText();row.coverage=await page.locator('#coverage').innerText();}
-    if(name==='browser-port'){await page.waitForFunction(()=>window.__bp?.frames>8);const canvas=page.locator('canvas');await canvas.focus();const frame=async()=>crypto.createHash('sha256').update(await canvas.screenshot()).digest('hex');row.frames=[await frame()];await page.keyboard.press('Enter');await page.waitForTimeout(130);row.frames.push(await frame());await page.keyboard.press('ArrowLeft');await page.waitForTimeout(95);row.frames.push(await frame());for(let i=0;i<18;i++){await page.keyboard.press('Space',{delay:65});await page.waitForTimeout(90);}
-    await canvas.screenshot({path:'evidence/stacked.png'});
-    await page.keyboard.press('Enter',{delay:80});await page.waitForTimeout(220);await canvas.screenshot({path:'evidence/restarted.png'});
-    row.focused=await canvas.evaluate(e=>e===document.activeElement);}
-    row.layout=await page.evaluate(()=>({viewport:innerWidth,pageWidth:document.documentElement.scrollWidth}));await page.screenshot({path:'evidence/'+name+'.png'});
+ const browser=await chromium.launch({channel:"chrome"});
+ const output={quantum:[],nerf:[]};
+ async function select(p,selector){
+   for(let i=0;i<60;i++){
+     if(await p.locator(selector).evaluate(e=>e===document.activeElement))return;
+     await p.keyboard.press("Tab");
    }
-  }catch(e){row.demoError=e.message;}
-  await page.close();fs.writeFileSync('evidence/observations.json',JSON.stringify(results,null,2));
+   throw Error("Could not reach "+selector);
  }
- await browser.close();
-})().catch(e=>{console.error(e);process.exitCode=1;});
+ try{
+ for(const width of [320,1100]){
+  const page=await browser.newPage({viewport:{width,height:760}});
+  const url="https://abelo9996.github.io/quantum-anything/";
+  for(const name of Object.keys(quantum.hashes)){
+   const res=await page.request.get("https://raw.githubusercontent.com/Abelo9996/quantum-anything/"+quantum.head+"/docs/"+name);assert(res.ok());
+   const bytes=await res.body();assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"),quantum.hashes[name]);
+   const type={"index.html":"text/html","trace.css":"text/css","trace.js":"application/javascript"}[name];
+   await page.route(name==="index.html"?url:url+name,r=>r.fulfill({contentType:type,body:bytes}));
+  }
+  await page.goto(url);await page.waitForSelector("#verdict");
+  for(const [mode,word] of [["before","NOT AGILE"],["after","AGILE"]]){
+   await select(page,"#"+mode+"-link");await page.keyboard.press("Enter");await page.waitForFunction(w=>document.querySelector("#verdict").textContent===w,word);
+   const row=await page.evaluate(()=>({text:document.querySelector('[role="status"]').innerText,top:document.querySelector("#verdict").getBoundingClientRect().top,bottom:document.querySelector("#verdict").getBoundingClientRect().bottom,firstProfile:document.querySelector("#traces h3").getBoundingClientRect().top,href:document.querySelector("#transcript").href,width:document.documentElement.scrollWidth}));
+   assert(row.top>=0&&row.bottom<=760&&row.bottom<row.firstProfile&&row.width===width);assert(row.href.endsWith("demo-"+mode+".txt"));assert((await (await page.request.get(row.href)).text()).includes(word));
+   output.quantum.push({width,mode,...row});await page.screenshot({path:"evidence/vault-"+width+"-"+mode+".png"});
+  }await page.close();
+ }
+ for(const [language,name] of [["en","README.md"],["zh","README.zh-CN.md"]]){
+  const page=await browser.newPage({viewport:{width:320,height:760}});await page.goto("https://github.com/Abelo9996/nerf-watch/blob/"+nerf.main+"/"+name,{waitUntil:"domcontentloaded"});
+  const summary=page.locator("article summary").filter({hasText:language==="en"?"three findings":"三项检测"}).first();
+  await summary.focus();await page.keyboard.press("Enter");const text=await summary.evaluate(e=>e.parentNode.innerText);
+  for(const value of ["1,280","9.4%","3,037","97.8%","80.2%"])assert(text.includes(value));
+  output.nerf.push({language,text,width:await page.locator("article").first().evaluate(e=>[e.clientWidth,e.scrollWidth])});await page.close();
+ }
+ }finally{fs.mkdirSync("evidence",{recursive:true});fs.writeFileSync("evidence/results.json",JSON.stringify(output,null,2));await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,20 +1,13 @@
-[
-  "LearnOS",
-  "nerf-watch",
-  "rerun-bench",
-  "snap-back",
-  "agent-fence",
-  "eval-builder",
-  "readback-test",
-  "browser-port",
-  "web-revive",
-  "cuda-anything",
-  "train-doctor",
-  "notebook-to-pipeline",
-  "TableSage",
-  "ArxivScribe",
-  "integrity-agent",
-  "EasyVoiceClone",
-  "quantum-anything",
-  "skill-trial"
-]
+{
+  "quantum": {
+    "head": "d90117bf1e4d2376c752b16e22977c776464ae05",
+    "hashes": {
+      "index.html": "ff90fe47dfad771e59de4c50c1763a481a03ad2a79611338914b983f7a19bcc4",
+      "trace.css": "c5f804649ce10feaf4703599f08a37389f0f8b1ce5f20e72aab041037bcd07e3",
+      "trace.js": "77fe0d2a0876f805499beb88540b1e0588fbfac989d0f11b77eb3cf3ff32d7f0"
+    }
+  },
+  "nerf": {
+    "main": "eaaaf4300e457c61b7820cd41f79d6b928c0005e"
+  }
+}
