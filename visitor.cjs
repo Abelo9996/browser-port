@@ -13,9 +13,9 @@ const save=()=>fs.writeFileSync(out+"adoption.json",JSON.stringify(observations,
     const links=[];
     for(const name of ["cachetools","inflection","furl","slugify"]){
       await page.goto(url,{waitUntil:"domcontentloaded"});const link=page.locator('article a[href$="/'+name+'/runs.jsonl"]').filter({hasText:"100%"}).first();
-      await link.focus();await page.keyboard.press("Enter");await page.waitForURL("**/"+name+"/runs.jsonl");links.push(page.url());
+      await link.focus();await page.keyboard.press("Enter");await page.waitForURL("**/"+name+"/runs.jsonl",{waitUntil:"commit"});links.push(page.url());
     }
-    await page.goto(url,{waitUntil:"domcontentloaded"});const patch=page.getByText("first passing diff",{exact:true}).first();await patch.focus();await page.keyboard.press("Enter");await page.waitForURL("**/run000.diff");return {links,patch:page.url()};
+    await page.goto(url,{waitUntil:"domcontentloaded"});const patch=page.getByText("first passing diff",{exact:true}).first();await patch.focus();await page.keyboard.press("Enter");await page.waitForURL("**/run000.diff",{waitUntil:"commit"});return {links,patch:page.url()};
   });
   await visit("skill-trial",async page=>{
     const url="https://abelo9996.github.io/skill-trial/studies/#brand-slide";await page.goto(url);
@@ -33,7 +33,7 @@ const save=()=>fs.writeFileSync(out+"adoption.json",JSON.stringify(observations,
     await page.screenshot({path:out+"manager-desktop.png"});await page.setViewportSize({width:320,height:760});
     for(let i=0;i<35 && !await del.evaluate(e=>e===document.activeElement);i++)await page.keyboard.press("Tab");
     assert.ok(await del.evaluate(e=>e===document.activeElement));page.once("dialog",d=>d.dismiss());await page.keyboard.press("Enter");await page.waitForTimeout(240);const focused=await del.evaluate(e=>document.activeElement===e);const names=await page.locator("h3").allTextContents();
-    const width=await page.evaluate(()=>document.documentElement.scrollWidth);await page.screenshot({path:out+"manager-mobile.png"});assert.equal(deletes,0);assert.ok(focused);assert.equal(width,320);assert.ok(names.includes("Studio sample"));return {focused,width,names,deletes};
+    const width=await page.evaluate(()=>document.documentElement.scrollWidth);await page.screenshot({path:out+"manager-mobile.png"});assert.equal(deletes,0);assert.ok(focused);assert.equal(width,320);assert.ok(names.includes("Studio sample"));const tabs=await page.locator("nav button").evaluateAll(items=>items.map(i=>({label:i.innerText,left:i.getBoundingClientRect().left,right:i.getBoundingClientRect().right})));assert.equal(tabs.length,5);assert.ok(tabs.every(t=>t.left>=0 && t.right<=320));return {focused,width,names,deletes,tabs};
   });
   await browser.close();if(Object.values(observations).some(o=>o.error))process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});

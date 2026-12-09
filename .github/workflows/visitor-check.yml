@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Abelo9996/EasyVoiceClone
-          ref: 3401f496b4d9d0e9cd7c348398b37a5ba7b461d8
+          ref: 3ab75131f4530d4342e47a48434508ac9a9bdcf6
           path: voice
           persist-credentials: false
       - name: Build the offline voice-manager fixture
