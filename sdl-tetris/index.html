@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>SDL Tetris (browser-port)</title>
   <style>
     :root { color-scheme: dark light; }
@@ -13,6 +13,8 @@
       background: #0f1115; color: #e6e6e6;
       font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
+    #controls { max-width: 48ch; margin: 0; padding: 0 12px; text-align: center; }
+    canvas#canvas:focus-visible { outline: 2px solid #78b6ff; outline-offset: -2px; }
     #bp-status { opacity: 0.85; min-height: 1.2em; }
     #bp-bar { width: 320px; height: 6px; border-radius: 3px; background: #262b36; overflow: hidden; }
     #bp-bar > div { height: 100%; width: 0%; background: #5b9dd9; transition: width 0.1s linear; }
@@ -35,7 +37,8 @@
 <body>
   <div id="bp-status">Loading…</div>
   <div id="bp-bar"><div></div></div>
-  <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()" width="640" height="480"></canvas>
+  <canvas aria-label="SDL Tetris game" aria-describedby="controls" id="canvas" tabindex="0" oncontextmenu="event.preventDefault()" width="640" height="480"></canvas>
+  <p id="controls">Play starts automatically. Left and Right move the piece, Up rotates, Down drops slowly, and Space drops immediately. Press Enter after game over to restart.</p>
   <button class="bp-btn" id="bp-fullscreen">Fullscreen</button>
   <pre id="bp-error"></pre>
   <script>
