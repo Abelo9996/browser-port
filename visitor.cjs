@@ -27,10 +27,13 @@ const save=()=>fs.writeFileSync(out+"adoption.json",JSON.stringify(observations,
     const voices=["Studio sample","Narration sample","Practice sample"].map((name,i)=>({id:String(i+1),name,language:"en",created_at:"2026-12-09"}));let deletes=0;
     await page.route("**/*",async route=>{const req=route.request();if(req.url().includes("/api/voices")){if(req.method()==="DELETE")deletes++;return route.fulfill({json:{voices},headers:{"access-control-allow-origin":"*"}})}if(!req.url().startsWith("http://127.0.0.1:4173/"))return route.abort();return route.continue()});
     await page.setViewportSize({width:1040,height:830});await page.goto("http://127.0.0.1:4173/");const manage=page.getByRole("button",{name:/Manage Voices/});await manage.focus();await page.keyboard.press("Enter");
-    const del=page.getByRole("button",{name:"Delete Studio sample"});await del.waitFor();await page.screenshot({path:out+"manager-desktop.png"});await page.setViewportSize({width:320,height:760});
+    const del=page.getByRole("button",{name:"Delete Studio sample"});await del.waitFor();
+    const list=page.getByRole("heading",{name:"Your Voices (3)"}).locator("..");
+    await list.screenshot({path:out+"manager-list.png"});
+    await page.screenshot({path:out+"manager-desktop.png"});await page.setViewportSize({width:320,height:760});
     for(let i=0;i<35 && !await del.evaluate(e=>e===document.activeElement);i++)await page.keyboard.press("Tab");
     assert.ok(await del.evaluate(e=>e===document.activeElement));page.once("dialog",d=>d.dismiss());await page.keyboard.press("Enter");await page.waitForTimeout(240);const focused=await del.evaluate(e=>document.activeElement===e);const names=await page.locator("h3").allTextContents();
-    const width=await page.evaluate(()=>document.documentElement.scrollWidth);await page.screenshot({path:out+"manager-mobile.png"});assert.equal(deletes,0);assert.ok(names.includes("Studio sample"));return {focused,width,names,deletes};
+    const width=await page.evaluate(()=>document.documentElement.scrollWidth);await page.screenshot({path:out+"manager-mobile.png"});assert.equal(deletes,0);assert.ok(focused);assert.equal(width,320);assert.ok(names.includes("Studio sample"));return {focused,width,names,deletes};
   });
   await browser.close();if(Object.values(observations).some(o=>o.error))process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
