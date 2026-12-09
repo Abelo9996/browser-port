@@ -19,9 +19,16 @@ it.skipIf(!existsSync(chromium.executablePath()))("boots the published Tetris wr
       expect(await page.locator("#controls").innerText()).toContain("after game over");
       await canvas.focus();
       await page.keyboard.press("Tab");
+      const fullscreen = page.getByRole("button", { name: "Fullscreen" });
+      expect(await fullscreen.evaluate(el => document.activeElement === el)).toBe(true);
       await page.keyboard.press("Shift+Tab");
       expect(await canvas.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle === "solid")).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => document.fullscreenElement?.id === "canvas");
+      await page.evaluate(() => document.exitFullscreen());
+      await page.waitForFunction(() => document.activeElement?.id === "canvas");
       expect(errors).toEqual([]);
     } finally {
       await server.close();
