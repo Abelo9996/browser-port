@@ -1,0 +1,43 @@
+name: Public visitor verification
+on:
+  push:
+    branches: [verify/visitor-paths-20261209-1016]
+permissions:
+  contents: read
+jobs:
+  visit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - uses: actions/checkout@v4
+        with:
+          repository: Abelo9996/EasyVoiceClone
+          ref: 961839be9305bd13fe600401182254e233113067
+          path: voice
+          persist-credentials: false
+      - name: Build the offline voice-manager fixture
+        working-directory: voice/app/frontend
+        env:
+          CI: 'false'
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm run build
+      - name: Inspect published evidence and the manager
+        run: |
+          mkdir evidence
+          python3 -m http.server 4173 --bind 127.0.0.1 -d voice/app/frontend/build &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node visitor.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-visitor-paths
+          path: evidence/
