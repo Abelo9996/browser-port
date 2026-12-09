@@ -44,14 +44,14 @@ export async function packageSite(
     return base;
   };
 
-  const jsName = await copyInto(build.jsFile);
-  await copyInto(build.wasmFile);
-  if (build.dataFile && existsSync(build.dataFile)) await copyInto(build.dataFile);
-
-  if (options.licenseFile && existsSync(options.licenseFile)) {
+  if (options.licenseFile) {
     await copyFile(options.licenseFile, path.join(ws.siteDir, "LICENSE"));
     copied.push("LICENSE");
   }
+
+  const jsName = await copyInto(build.jsFile);
+  await copyInto(build.wasmFile);
+  if (build.dataFile && existsSync(build.dataFile)) await copyInto(build.dataFile);
 
   const mode = options.mode ?? "canvas";
   const title = options.title ?? "browser-port app";
