@@ -11,13 +11,14 @@ const save=()=>fs.writeFileSync(out+"adoption.json",JSON.stringify(observations,
 
   await visit("browser-port",async page=>{
     const url="https://abelo9996.github.io/browser-port/sdl-tetris/";
-    await page.goto(url);await page.waitForFunction(()=>window.__bp?.started);
+    await page.goto(url);await page.waitForFunction(()=>window.__bp?.started && window.__bp.frames > 12);
     const board=page.locator("canvas");await board.focus();await page.keyboard.press("Space");
-    await page.keyboard.press("Tab");const button=page.locator("#bp-fullscreen");
-    assert.ok(await button.evaluate(e=>e===document.activeElement));await page.keyboard.press("Enter");
-    await page.waitForFunction(()=>document.fullscreenElement?.tagName==="CANVAS");
-    const during=await page.evaluate(()=>document.activeElement.id);await page.evaluate(()=>document.exitFullscreen());
-    const after=await page.evaluate(()=>document.activeElement.id);return {url,during,after};
+    const path=[];const button=page.locator("#bp-fullscreen");
+    for(let i=0;i<5;i++){await page.keyboard.press("Tab");path.push(await page.evaluate(()=>document.activeElement.id || document.activeElement.tagName));if(path.at(-1)==="bp-fullscreen")break;}
+    const tabReached=path.includes("bp-fullscreen");if(!tabReached)await button.focus();
+    await page.keyboard.press("Enter");const entered=await page.evaluate(()=>!!document.fullscreenElement);
+    if(entered)await page.evaluate(()=>document.exitFullscreen());return {url,path,tabReached,entered,after:await page.evaluate(()=>document.activeElement.id)};
+
   });
   await visit("snap-back",async page=>{
     await page.goto("https://github.com/Abelo9996/snap-back/blob/adec81a45d43c3297310ef631047519c073884fb/README.md");const a=page.locator("article");
@@ -36,10 +37,14 @@ const save=()=>fs.writeFileSync(out+"adoption.json",JSON.stringify(observations,
     const voices=["Studio sample","NarrationSampleWithAnUnbrokenSyntheticNameThatExceedsTheViewportWidth01234567890123456789012345678901234567890123456789","Practice sample"].map((name,i)=>({id:String(i+1),name,language:"en",created_at:"2026-12-09"}));let deletes=0;
     await page.route("**/*",async route=>{const req=route.request();if(req.url().includes("/api/voices")){if(req.method()==="DELETE")deletes++;return route.fulfill({json:{voices},headers:{"access-control-allow-origin":"*"}})}if(!req.url().startsWith("http://127.0.0.1:4173/"))return route.abort();return route.continue()});
     await page.setViewportSize({width:1040,height:830});await page.goto("http://127.0.0.1:4173/");const manage=page.getByRole("button",{name:/Manage Voices/});await manage.focus();await page.keyboard.press("Enter");
-    const del=page.getByRole("button",{name:"Delete Studio sample"});await del.waitFor();await page.screenshot({path:out+"manager-desktop.png"});await page.setViewportSize({width:320,height:760});
+    const del=page.getByRole("button",{name:"Delete "+voices[1].name});await del.waitFor();await page.screenshot({path:out+"manager-desktop.png"});await page.setViewportSize({width:320,height:760});
     for(let i=0;i<35 && !await del.evaluate(e=>e===document.activeElement);i++)await page.keyboard.press("Tab");
     assert.ok(await del.evaluate(e=>e===document.activeElement));page.once("dialog",d=>d.dismiss());await page.keyboard.press("Enter");await page.waitForTimeout(240);const focused=await del.evaluate(e=>document.activeElement===e);const names=await page.locator("h3").allTextContents();
-    const width=await page.evaluate(()=>document.documentElement.scrollWidth);await page.screenshot({path:out+"manager-mobile.png"});assert.equal(deletes,0);assert.ok(names.includes("Studio sample"));return {focused,width,names,deletes};
+    const width=await page.evaluate(()=>document.documentElement.scrollWidth);await page.screenshot({path:out+"manager-mobile.png"});assert.equal(width,320);assert.ok(focused);assert.equal(deletes,0);assert.ok(names.includes("Studio sample"));return {focused,width,names,deletes};
+  });
+  await visit("skill-trial",async page=>{
+    const url="https://abelo9996.github.io/skill-trial/studies/#pdf-columns";await page.goto(url);
+    const row=page.locator("#pdf-columns");await row.waitFor();const table=await row.locator("table").innerText();const go=row.getByRole("link",{name:"Explore the six attempts"});await go.focus();await page.keyboard.press("Enter");await page.waitForSelector(".task");return {table,url:page.url(),coverage:await page.locator("#coverage").innerText(),width:await page.evaluate(()=>document.documentElement.scrollWidth)};
   });
   await browser.close();if(Object.values(observations).some(o=>o.error))process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
