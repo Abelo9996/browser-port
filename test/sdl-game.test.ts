@@ -1,0 +1,32 @@
+import { existsSync } from "node:fs";
+import { chromium } from "playwright";
+import { expect, it } from "vitest";
+import { serve } from "../src/ops/serve.js";
+
+it.skipIf(!existsSync(chromium.executablePath()))("boots the published Tetris wrapper and exposes its keyboard guide", async () => {
+  const browser = await chromium.launch({ channel: "chromium" });
+  try {
+    const server = await serve("examples/sdl-tetris/site");
+    try {
+      const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
+      const errors: string[] = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.goto(server.url);
+      await page.waitForFunction("window.__bp?.started && window.__bp.frames > 8", undefined, { timeout: 8000 });
+      const canvas = page.getByLabel("SDL Tetris game");
+      const guide = await canvas.getAttribute("aria-describedby");
+      expect(guide).toBe("controls");
+      expect(await page.locator("#controls").innerText()).toContain("after game over");
+      await canvas.focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Shift+Tab");
+      expect(await canvas.evaluate(el => el === document.activeElement && getComputedStyle(el).outlineStyle === "solid")).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      expect(errors).toEqual([]);
+    } finally {
+      await server.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}, 20000);
