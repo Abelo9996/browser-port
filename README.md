@@ -15,6 +15,8 @@
 
 **Play them in your browser: [Pong](https://abelo9996.github.io/browser-port/pong/) · [Snake](https://abelo9996.github.io/browser-port/saanp-snake/) · [Space shooter](https://abelo9996.github.io/browser-port/packt-shmup/) · [SDL Tetris](https://abelo9996.github.io/browser-port/sdl-tetris/) · [all demos](https://abelo9996.github.io/browser-port/)**
 
+The Tetris piece starts falling as soon as the game loads. Use Left and Right to move, Up to rotate, Down for a soft drop and Space for a hard drop. Press Enter after game over to play again.
+
 [Try it](#try-it) · [Use it with your agent](#use-it-with-your-agent) · [Real ports](#real-ports) · [How it works](#how-it-works) · [Limits](#what-it-cant-do)
 
 </div>
