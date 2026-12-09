@@ -1,5 +1,4 @@
-import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { copyFile, mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BuildResult } from "../types.js";
 import { Workspace } from "../util/evidence.js";
@@ -36,6 +35,11 @@ export async function packageSite(
     throw new Error("cannot package: the build did not produce a .js and .wasm pair");
   }
 
+  // A stale build manifest must fail before any part of the previous site is replaced.
+  for (const file of [build.jsFile, build.wasmFile, build.dataFile, options.licenseFile]) {
+    if (file && !(await stat(file)).isFile()) throw new Error(`cannot package: expected a file at ${file}`);
+  }
+
   const copied: string[] = [];
   const copyInto = async (src: string) => {
     const base = path.basename(src);
@@ -51,7 +55,7 @@ export async function packageSite(
 
   const jsName = await copyInto(build.jsFile);
   await copyInto(build.wasmFile);
-  if (build.dataFile && existsSync(build.dataFile)) await copyInto(build.dataFile);
+  if (build.dataFile) await copyInto(build.dataFile);
 
   const mode = options.mode ?? "canvas";
   const title = options.title ?? "browser-port app";
