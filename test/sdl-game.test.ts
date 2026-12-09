@@ -7,8 +7,8 @@ it.skipIf(!existsSync(chromium.executablePath()))("boots the published Tetris wr
   const browser = await chromium.launch({ channel: "chromium" });
   try {
     const server = await serve("examples/sdl-tetris/site");
+    const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
     try {
-      const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
       const errors: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
       await page.goto(server.url);
@@ -26,11 +26,12 @@ it.skipIf(!existsSync(chromium.executablePath()))("boots the published Tetris wr
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
-      await page.waitForFunction(() => document.fullscreenElement?.id === "canvas");
+      await page.waitForFunction(() => document.fullscreenElement?.id === "canvas", undefined, { timeout: 4000 });
       await page.evaluate(() => document.exitFullscreen());
-      await page.waitForFunction(() => document.activeElement?.id === "canvas");
+      await page.waitForFunction(() => document.activeElement?.id === "canvas", undefined, { timeout: 4000 });
       expect(errors).toEqual([]);
     } finally {
+      await page.close();
       await server.close();
     }
   } finally {

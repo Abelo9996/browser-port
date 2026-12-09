@@ -66,21 +66,22 @@
       if (bar && total) bar.style.width = Math.round((loaded / total) * 100) + "%";
     }
     var canvas = document.getElementById("canvas");
-    var fullscreen = document.getElementById("bp-fullscreen");
+    var fullscreenButton = document.getElementById("bp-fullscreen");
     // SDL captures keys at the window. Keep the browser's navigation and button activation.
     function keepPageKey(event) {
-      if (event.key === "Tab" || (event.target === fullscreen && (event.key === "Enter" || event.key === " "))) {
+      if (event.key === "Tab" || (event.target === fullscreenButton && (event.key === "Enter" || event.key === " "))) {
         event.stopImmediatePropagation();
       }
     }
     window.addEventListener("keydown", keepPageKey, true);
+    window.addEventListener("keypress", keepPageKey, true);
     window.addEventListener("keyup", keepPageKey, true);
     document.addEventListener("fullscreenchange", function () {
       if (!document.fullscreenElement) canvas.focus();
     });
     canvas.addEventListener("click", function () { canvas.focus(); });
     window.addEventListener("load", function () { canvas.focus(); });
-    fullscreen.addEventListener("click", function () {
+    fullscreenButton.addEventListener("click", function () {
       if (canvas.requestFullscreen) canvas.requestFullscreen();
     });
     var Module = {
