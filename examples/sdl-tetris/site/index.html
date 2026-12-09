@@ -53,8 +53,7 @@
       window.__bp.errors.push(String(msg));
       var el = document.getElementById("bp-error");
       el.style.display = "block";
-      el.textContent = (el.textContent ? el.textContent + "
-" : "") + msg;
+      el.textContent = (el.textContent ? el.textContent + "\n" : "") + msg;
     }
     window.addEventListener("error", function (e) { bpError(e.message || "error"); });
     window.addEventListener("unhandledrejection", function (e) { bpError("promise: " + (e.reason && e.reason.message || e.reason)); });
@@ -74,8 +73,7 @@
     });
     var Module = {
       canvas: canvas,
-      print: function (t) { window.__bp.stdout += t + "
-"; },
+      print: function (t) { window.__bp.stdout += t + "\n"; },
       printErr: function (t) { if (!/^(dylink|warning)/i.test(t)) bpError(t); },
       setStatus: function (t) {
         bpStatus(t || "Running");
