@@ -6,6 +6,8 @@ A Tetris clone in C using SDL2 and SDL2_ttf.
 - Commit: `428d99d52a1de2448c7442d2655fae56aa6e9e96`
 - License: MIT (kept in `site/LICENSE`)
 
+[Play SDL Tetris](https://abelo9996.github.io/browser-port/sdl-tetris/). The first piece drops automatically. Use the arrow keys to move, rotate and soft drop. Space drops the piece immediately. After game over, Enter restarts. The [input bindings](https://github.com/olzhasar/sdl-tetris/blob/428d99d52a1de2448c7442d2655fae56aa6e9e96/src/input.c) travel with the compiled game.
+
 ## Result
 
 `verify` opened the packaged site in headless Chrome and recorded: no console errors, the canvas drew
