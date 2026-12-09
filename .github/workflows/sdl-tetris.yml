@@ -1,0 +1,55 @@
+name: SDL Tetris reproduction
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/sdl-tetris.yml"
+      - "examples/sdl-tetris/**"
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/checkout@v4
+        with:
+          repository: olzhasar/sdl-tetris
+          ref: 428d99d52a1de2448c7442d2655fae56aa6e9e96
+          path: tetris-src
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: emscripten-core/emsdk
+          ref: b2436aafa7351ee1b581f15841f1b45ed716a279
+          path: emsdk
+          persist-credentials: false
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: sudo apt-get install -y tesseract-ocr
+      - name: Rebuild from the recorded game revision
+        run: |
+          ./emsdk/emsdk install 4.0.21
+          ./emsdk/emsdk activate 4.0.21
+          source emsdk/emsdk_env.sh
+          node dist/cli.js inspect tetris-src --save tetris
+          node dist/cli.js build tetris --source tetris-src --sources src/game.c src/graphics.c src/input.c src/main.c --app-kind sdl2 --libs SDL2 SDL2_ttf --preload-map "src/assets/font.ttf@font.ttf"
+          node dist/cli.js package tetris --title "SDL Tetris" --mode canvas --license tetris-src/LICENSE
+          node dist/cli.js verify tetris --mode canvas --seconds 3
+          node dist/cli.js report tetris --title "SDL Tetris reproduction"
+      - name: Read the score and level from the rendered game
+        run: |
+          tesseract tetris/evidence/screenshots/canvas-end.png tetris/evidence/frame --psm 11
+          grep -iw SCORE tetris/evidence/frame.txt
+          grep -iw LEVEL tetris/evidence/frame.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdl-tetris-rebuild
+          path: tetris/evidence/
+          if-no-files-found: warn

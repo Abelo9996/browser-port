@@ -20,7 +20,10 @@ and calls `emscripten_set_main_loop`.
 ## Reproduce
 
 ```
-browser-port inspect https://github.com/olzhasar/sdl-tetris --dest /tmp/tetris-src --save /tmp/tetris
+git init /tmp/tetris-src
+git -C /tmp/tetris-src fetch --depth 1 https://github.com/olzhasar/sdl-tetris 428d99d52a1de2448c7442d2655fae56aa6e9e96
+git -C /tmp/tetris-src checkout --detach FETCH_HEAD
+browser-port inspect /tmp/tetris-src --save /tmp/tetris
 browser-port build /tmp/tetris \
   --source /tmp/tetris-src \
   --sources src/game.c src/graphics.c src/input.c src/main.c \
@@ -30,6 +33,8 @@ browser-port package /tmp/tetris --title "SDL Tetris" --mode canvas --license /t
 browser-port verify /tmp/tetris --mode canvas --seconds 3
 browser-port report /tmp/tetris --title "SDL Tetris ported to the browser"
 ```
+
+On an Actions-enabled fork, run [SDL Tetris reproduction](../../.github/workflows/sdl-tetris.yml) to rebuild this game with Emscripten 4.0.21. The job checks for SCORE and LEVEL in a fresh Chromium frame. Download the sdl-tetris-rebuild artifact for the screenshot, recognized text and verification report. Frame rates vary with the runner.
 
 ## Run it
 
