@@ -69,6 +69,8 @@ describe("shells", () => {
     const window = { requestAnimationFrame: vi.fn(), addEventListener: vi.fn() };
     const html = canvasShell("Game", "index.js");
     expect(html).toContain('id="bp-fullscreen-status" role="status"');
+    expect(html).toContain("#bp-fullscreen-status:empty { position: absolute;");
+    expect(html).not.toContain("#bp-fullscreen-status:empty { display: none;");
     runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)![1]!, { window, document });
     button.addEventListener.mock.calls[0]?.[1]();
     expect(status.textContent).toContain("You can still play on this page");
