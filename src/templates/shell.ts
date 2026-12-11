@@ -74,7 +74,7 @@ export function canvasShell(title: string, jsName: string): string {
       background: #000; border: 1px solid #222; max-width: 100vw; max-height: 80vh;
       image-rendering: pixelated;
     }
-    #bp-fullscreen-status:empty { display: none; }
+    #bp-fullscreen-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     canvas#canvas:focus-visible { outline: 2px solid #5b9dd9; outline-offset: 2px; }
   </style>
 </head>
