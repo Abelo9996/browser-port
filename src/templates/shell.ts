@@ -104,7 +104,9 @@ export function canvasShell(title: string, jsName: string): string {
         canvas.focus();
       } else if (wasFullscreen) {
         wasFullscreen = false;
-        fullscreenButton.focus();
+        if (!document.activeElement || document.activeElement === canvas || document.activeElement === document.body) {
+          fullscreenButton.focus();
+        }
       }
     });
     canvas.addEventListener("click", function () { canvas.focus(); });
