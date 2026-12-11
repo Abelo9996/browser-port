@@ -95,8 +95,15 @@ export function canvasShell(title: string, jsName: string): string {
     window.addEventListener("keydown", keepPageKey, true);
     window.addEventListener("keypress", keepPageKey, true);
     window.addEventListener("keyup", keepPageKey, true);
+    var wasFullscreen = false;
     document.addEventListener("fullscreenchange", function () {
-      if (!document.fullscreenElement) canvas.focus();
+      if (document.fullscreenElement === canvas) {
+        wasFullscreen = true;
+        canvas.focus();
+      } else if (wasFullscreen) {
+        wasFullscreen = false;
+        fullscreenButton.focus();
+      }
     });
     canvas.addEventListener("click", function () { canvas.focus(); });
     function focusCanvasIfUnclaimed() {

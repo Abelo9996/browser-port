@@ -87,10 +87,12 @@ describe("shells", () => {
       ([name]) => name === "fullscreenchange"
     )?.[1];
     fullscreenHandler();
-    expect(canvas.focus).not.toHaveBeenCalled();
+    expect(canvas.focus).toHaveBeenCalledOnce();
     document.fullscreenElement = null;
     fullscreenHandler();
-    expect(canvas.focus).toHaveBeenCalledOnce();
+    expect(button.focus).toHaveBeenCalledOnce();
+    fullscreenHandler();
+    expect(button.focus).toHaveBeenCalledOnce();
   });
 
   it("stdio shell reads scripted input and shows a terminal", () => {
