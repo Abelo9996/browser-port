@@ -119,8 +119,16 @@ describe("shells", () => {
     fullscreenHandler();
     expect(canvas.focus).toHaveBeenCalledOnce();
     document.fullscreenElement = null;
+    document.activeElement = canvas;
     fullscreenHandler();
     expect(button.focus).toHaveBeenCalledOnce();
+    fullscreenHandler();
+    expect(button.focus).toHaveBeenCalledOnce();
+
+    document.fullscreenElement = canvas;
+    fullscreenHandler();
+    document.activeElement = stub();
+    document.fullscreenElement = null;
     fullscreenHandler();
     expect(button.focus).toHaveBeenCalledOnce();
   });
