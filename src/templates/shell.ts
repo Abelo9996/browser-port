@@ -116,12 +116,15 @@ export function canvasShell(title: string, jsName: string): string {
       var status = document.getElementById("bp-fullscreen-status");
       function showUnavailable() {
         status.textContent = "Fullscreen is unavailable here. You can still play on this page.";
-        fullscreenButton.focus();
       }
       status.textContent = "";
-      if (canvas.requestFullscreen && document.fullscreenEnabled !== false) {
-        canvas.requestFullscreen().catch(showUnavailable);
-      } else {
+      try {
+        if (canvas.requestFullscreen && document.fullscreenEnabled !== false) {
+          Promise.resolve(canvas.requestFullscreen()).catch(showUnavailable);
+        } else {
+          showUnavailable();
+        }
+      } catch {
         showUnavailable();
       }
     });
