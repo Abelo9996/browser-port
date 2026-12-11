@@ -58,6 +58,23 @@ describe("shells", () => {
     expect(/[\u2013\u2014]/.test(html)).toBe(false); // no en or em dashes
   });
 
+  it("explains when fullscreen is unavailable without changing game status", () => {
+    const status = { textContent: "" };
+    const canvas = { addEventListener: vi.fn() };
+    const button = { addEventListener: vi.fn(), focus: vi.fn() };
+    const document = {
+      getElementById: (id: string) => id === "canvas" ? canvas : id === "bp-fullscreen" ? button : status,
+      addEventListener: vi.fn(),
+    };
+    const window = { requestAnimationFrame: vi.fn(), addEventListener: vi.fn() };
+    const html = canvasShell("Game", "index.js");
+    expect(html).toContain('id="bp-fullscreen-status" role="status"');
+    runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)![1]!, { window, document });
+    button.addEventListener.mock.calls[0]?.[1]();
+    expect(status.textContent).toContain("You can still play on this page");
+    expect(button.focus).toHaveBeenCalledOnce();
+  });
+
   it("keeps navigation keys and returns focus on fullscreen exit", () => {
     const stub = () => ({ addEventListener: vi.fn(), focus: vi.fn(), requestFullscreen: vi.fn() });
     const canvas = stub();

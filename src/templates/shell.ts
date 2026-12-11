@@ -74,6 +74,7 @@ export function canvasShell(title: string, jsName: string): string {
       background: #000; border: 1px solid #222; max-width: 100vw; max-height: 80vh;
       image-rendering: pixelated;
     }
+    #bp-fullscreen-status:empty { display: none; }
     canvas#canvas:focus-visible { outline: 2px solid #5b9dd9; outline-offset: 2px; }
   </style>
 </head>
@@ -82,6 +83,7 @@ export function canvasShell(title: string, jsName: string): string {
   <div id="bp-bar"><div></div></div>
   <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()" width="640" height="480"></canvas>
   <button class="bp-btn" id="bp-fullscreen">Fullscreen</button>
+  <div id="bp-fullscreen-status" role="status"></div>
   <pre id="bp-error"></pre>
   <script>${BP_RUNTIME}
     var canvas = document.getElementById("canvas");
@@ -111,8 +113,16 @@ export function canvasShell(title: string, jsName: string): string {
     }
     window.addEventListener("load", focusCanvasIfUnclaimed);
     fullscreenButton.addEventListener("click", function () {
-      if (canvas.requestFullscreen) {
-        canvas.requestFullscreen().catch(function () { fullscreenButton.focus(); });
+      var status = document.getElementById("bp-fullscreen-status");
+      function showUnavailable() {
+        status.textContent = "Fullscreen is unavailable here. You can still play on this page.";
+        fullscreenButton.focus();
+      }
+      status.textContent = "";
+      if (canvas.requestFullscreen && document.fullscreenEnabled !== false) {
+        canvas.requestFullscreen().catch(showUnavailable);
+      } else {
+        showUnavailable();
       }
     });
     var Module = {
