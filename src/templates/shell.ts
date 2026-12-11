@@ -81,7 +81,7 @@ export function canvasShell(title: string, jsName: string): string {
 <body>
   <div id="bp-status">Loading…</div>
   <div id="bp-bar"><div></div></div>
-  <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()" width="640" height="480"></canvas>
+  <canvas id="canvas" tabindex="0" aria-label="${safeTitle} canvas" oncontextmenu="event.preventDefault()" width="640" height="480"></canvas>
   <button class="bp-btn" id="bp-fullscreen">Fullscreen</button>
   <div id="bp-fullscreen-status" role="status"></div>
   <pre id="bp-error"></pre>
