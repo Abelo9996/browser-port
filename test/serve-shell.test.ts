@@ -48,6 +48,8 @@ describe("shells", () => {
   it("canvas shell exposes the bp hooks and a canvas", () => {
     const html = canvasShell("My Game", "index.js");
     expect(html).toContain('id="canvas"');
+    expect(html).toContain('aria-label="My Game canvas"');
+    expect(canvasShell('A & B', "index.js")).toContain('aria-label="A &amp; B canvas"');
     expect(html).toContain("window.__bp");
     expect(html).toContain('src="index.js"');
     expect(html).toContain("requestFullscreen");
