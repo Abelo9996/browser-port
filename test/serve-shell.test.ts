@@ -53,6 +53,8 @@ describe("shells", () => {
     expect(html).toContain("requestFullscreen");
     expect(html).toContain('addEventListener("fullscreenchange"');
     expect(html).toContain("canvas#canvas:focus-visible");
+    expect(html).toContain('content="width=device-width, initial-scale=1"');
+    expect(html).toContain("#bp-bar { width: min(320px, 100%)");
     expect(/[\u2013\u2014]/.test(html)).toBe(false); // no en or em dashes
   });
 

@@ -7,7 +7,7 @@
 
 const COMMON_HEAD = `
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />`;
+  <meta name="viewport" content="width=device-width, initial-scale=1" />`;
 
 const COMMON_STYLE = `
     :root { color-scheme: dark light; }
@@ -19,7 +19,7 @@ const COMMON_STYLE = `
       font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
     #bp-status { opacity: 0.85; min-height: 1.2em; }
-    #bp-bar { width: 320px; height: 6px; border-radius: 3px; background: #262b36; overflow: hidden; }
+    #bp-bar { width: min(320px, 100%); height: 6px; border-radius: 3px; background: #262b36; overflow: hidden; }
     #bp-bar > div { height: 100%; width: 0%; background: #5b9dd9; transition: width 0.1s linear; }
     #bp-error {
       display: none; max-width: 90vw; white-space: pre-wrap; padding: 12px 14px;
