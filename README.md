@@ -2,14 +2,14 @@
 
 # browser-port
 
-### Turn an open-source C/C++ SDL or raylib game into a link anyone can play, in one command, or get an honest reason why not.
+Browser game builder for C and C++. Compile SDL or raylib projects to WebAssembly and play the resulting port in a browser.
+
+<a href="https://abelo9996.github.io/browser-port/"><img src="docs/demo.gif" alt="SDL Tetris, a C game, running in the browser after browser-port compiled it to WebAssembly and played it in headless Chrome" width="560" /></a>
 
 [![CI](https://github.com/Abelo9996/browser-port/actions/workflows/ci.yml/badge.svg)](https://github.com/Abelo9996/browser-port/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node 20+](https://img.shields.io/badge/node-20%2B-339933?logo=nodedotjs&logoColor=white)](package.json)
-[![MCP server](https://img.shields.io/badge/MCP-server-5c4ee5)](#use-it-with-your-agent)
 
-<a href="https://abelo9996.github.io/browser-port/"><img src="docs/demo.gif" alt="SDL Tetris, a C game, running in the browser after browser-port compiled it to WebAssembly and played it in headless Chrome" width="560" /></a>
 
 <sub>A C + SDL2 Tetris clone, built to WebAssembly by browser-port and played in headless Chrome during <code>verify</code>.</sub>
 
