@@ -58,9 +58,9 @@ describe("shells", () => {
     expect(/[\u2013\u2014]/.test(html)).toBe(false); // no en or em dashes
   });
 
-  it("explains when fullscreen is unavailable without changing game status", () => {
+  it("explains when fullscreen is unavailable without changing game status", async () => {
     const status = { textContent: "" };
-    const canvas = { addEventListener: vi.fn() };
+    const canvas: { addEventListener: ReturnType<typeof vi.fn>; requestFullscreen?: () => void | Promise<void> } = { addEventListener: vi.fn() };
     const button = { addEventListener: vi.fn(), focus: vi.fn() };
     const document = {
       getElementById: (id: string) => id === "canvas" ? canvas : id === "bp-fullscreen" ? button : status,
@@ -74,7 +74,18 @@ describe("shells", () => {
     runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)![1]!, { window, document });
     button.addEventListener.mock.calls[0]?.[1]();
     expect(status.textContent).toContain("You can still play on this page");
-    expect(button.focus).toHaveBeenCalledOnce();
+    expect(button.focus).not.toHaveBeenCalled();
+    canvas.requestFullscreen = () => { throw new Error("Fullscreen refused"); };
+    status.textContent = "";
+    button.addEventListener.mock.calls[0]?.[1]();
+    expect(status.textContent).toContain("You can still play on this page");
+    expect(button.focus).not.toHaveBeenCalled();
+    canvas.requestFullscreen = () => Promise.reject(new Error("Fullscreen refused late"));
+    status.textContent = "";
+    button.addEventListener.mock.calls[0]?.[1]();
+    await new Promise(resolve => setImmediate(resolve));
+    expect(status.textContent).toContain("You can still play on this page");
+    expect(button.focus).not.toHaveBeenCalled();
   });
 
   it("keeps navigation keys and returns focus on fullscreen exit", () => {
