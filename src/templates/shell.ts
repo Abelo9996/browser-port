@@ -72,8 +72,9 @@ export function canvasShell(title: string, jsName: string): string {
   <style>${COMMON_STYLE}
     canvas#canvas {
       background: #000; border: 1px solid #222; max-width: 100vw; max-height: 80vh;
-      outline: none; image-rendering: pixelated;
+      image-rendering: pixelated;
     }
+    canvas#canvas:focus-visible { outline: 2px solid #5b9dd9; outline-offset: 2px; }
   </style>
 </head>
 <body>
@@ -84,10 +85,25 @@ export function canvasShell(title: string, jsName: string): string {
   <pre id="bp-error"></pre>
   <script>${BP_RUNTIME}
     var canvas = document.getElementById("canvas");
+    var fullscreenButton = document.getElementById("bp-fullscreen");
+    // Emscripten games can intercept navigation and button activation at window.
+    function keepPageKey(event) {
+      if (event.key === "Tab" || (event.target === fullscreenButton && (event.key === "Enter" || event.key === " "))) {
+        event.stopImmediatePropagation();
+      }
+    }
+    window.addEventListener("keydown", keepPageKey, true);
+    window.addEventListener("keypress", keepPageKey, true);
+    window.addEventListener("keyup", keepPageKey, true);
+    document.addEventListener("fullscreenchange", function () {
+      if (!document.fullscreenElement) canvas.focus();
+    });
     canvas.addEventListener("click", function () { canvas.focus(); });
     window.addEventListener("load", function () { canvas.focus(); });
-    document.getElementById("bp-fullscreen").addEventListener("click", function () {
-      if (canvas.requestFullscreen) canvas.requestFullscreen();
+    fullscreenButton.addEventListener("click", function () {
+      if (canvas.requestFullscreen) {
+        canvas.requestFullscreen().catch(function () { fullscreenButton.focus(); });
+      }
     });
     var Module = {
       canvas: canvas,

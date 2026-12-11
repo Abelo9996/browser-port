@@ -1,7 +1,8 @@
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { runInNewContext } from "node:vm";
 import { serve } from "../src/ops/serve.js";
 import { canvasShell, stdioShell } from "../src/templates/shell.js";
 
@@ -50,7 +51,38 @@ describe("shells", () => {
     expect(html).toContain("window.__bp");
     expect(html).toContain('src="index.js"');
     expect(html).toContain("requestFullscreen");
+    expect(html).toContain('addEventListener("fullscreenchange"');
+    expect(html).toContain("canvas#canvas:focus-visible");
     expect(/[\u2013\u2014]/.test(html)).toBe(false); // no en or em dashes
+  });
+
+  it("keeps navigation keys and returns focus on fullscreen exit", () => {
+    const stub = () => ({ addEventListener: vi.fn(), focus: vi.fn(), requestFullscreen: vi.fn() });
+    const canvas = stub();
+    const button = stub();
+    const window = { requestAnimationFrame: vi.fn(), addEventListener: vi.fn() };
+    const document = {
+      getElementById: (id: string) => id === "canvas" ? canvas : button,
+      addEventListener: vi.fn(),
+      fullscreenElement: canvas as ReturnType<typeof stub> | null,
+    };
+    const script = canvasShell("Game", "index.js").match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    expect(script).toBeTruthy();
+    runInNewContext(script!, { window, document });
+    const keyHandler = window.addEventListener.mock.calls.find(([name]) => name === "keydown")?.[1];
+    const stop = vi.fn();
+    keyHandler({ key: "Tab", target: canvas, stopImmediatePropagation: stop });
+    keyHandler({ key: "Enter", target: button, stopImmediatePropagation: stop });
+    keyHandler({ key: "ArrowLeft", target: canvas, stopImmediatePropagation: stop });
+    expect(stop).toHaveBeenCalledTimes(2);
+    const fullscreenHandler = document.addEventListener.mock.calls.find(
+      ([name]) => name === "fullscreenchange"
+    )?.[1];
+    fullscreenHandler();
+    expect(canvas.focus).not.toHaveBeenCalled();
+    document.fullscreenElement = null;
+    fullscreenHandler();
+    expect(canvas.focus).toHaveBeenCalledOnce();
   });
 
   it("stdio shell reads scripted input and shows a terminal", () => {
