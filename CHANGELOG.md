@@ -5,6 +5,8 @@ project uses semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.1]
+
 ### Fixed
 
 - Terminal pages now run the program with the input a visitor submits, including subsequent runs on the same page.
