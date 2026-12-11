@@ -99,7 +99,10 @@ export function canvasShell(title: string, jsName: string): string {
       if (!document.fullscreenElement) canvas.focus();
     });
     canvas.addEventListener("click", function () { canvas.focus(); });
-    window.addEventListener("load", function () { canvas.focus(); });
+    function focusCanvasIfUnclaimed() {
+      if (!document.activeElement || document.activeElement === document.body) canvas.focus();
+    }
+    window.addEventListener("load", focusCanvasIfUnclaimed);
     fullscreenButton.addEventListener("click", function () {
       if (canvas.requestFullscreen) {
         canvas.requestFullscreen().catch(function () { fullscreenButton.focus(); });
@@ -113,7 +116,7 @@ export function canvasShell(title: string, jsName: string): string {
         bpStatus(t || "Running");
         var m = t && t.match(/\\((\\d+(?:\\.\\d+)?)\\/(\\d+(?:\\.\\d+)?)\\)/);
         if (m) bpProgress(parseFloat(m[1]), parseFloat(m[2]));
-        if (!t) { window.__bp.started = true; bpStatus("Running"); canvas.focus(); }
+        if (!t) { window.__bp.started = true; bpStatus("Running"); focusCanvasIfUnclaimed(); }
       },
       onRuntimeInitialized: function () { window.__bp.started = true; bpStatus("Running"); },
       onExit: function (code) { window.__bp.exitCode = code; },

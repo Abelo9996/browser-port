@@ -67,10 +67,16 @@ describe("shells", () => {
       getElementById: (id: string) => id === "canvas" ? canvas : button,
       addEventListener: vi.fn(),
       fullscreenElement: canvas as ReturnType<typeof stub> | null,
+      activeElement: button,
     };
     const script = canvasShell("Game", "index.js").match(/<script>([\s\S]*?)<\/script>/)?.[1];
     expect(script).toBeTruthy();
-    runInNewContext(script!, { window, document });
+    const globals = { window, document } as { window: typeof window; document: typeof document; Module?: { setStatus: (status: string) => void } };
+    runInNewContext(script!, globals);
+    const loadHandler = window.addEventListener.mock.calls.find(([name]) => name === "load")?.[1];
+    loadHandler();
+    globals.Module?.setStatus("");
+    expect(canvas.focus).not.toHaveBeenCalled();
     const keyHandler = window.addEventListener.mock.calls.find(([name]) => name === "keydown")?.[1];
     const stop = vi.fn();
     keyHandler({ key: "Tab", target: canvas, stopImmediatePropagation: stop });
